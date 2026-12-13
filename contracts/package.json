@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "compile": "hardhat build Escrow.sol test/fixtures/TestParty.sol",
+    "export-abi": "npm run compile && node scripts/export-abi.mjs",
     "test": "npm run compile && hardhat test nodejs --no-compile",
     "typecheck": "tsc --noEmit"
   },
