@@ -1,0 +1,19 @@
+{
+  "name": "mediator-contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "hardhat build Escrow.sol test/fixtures/TestParty.sol",
+    "test": "npm run compile && hardhat test nodejs --no-compile",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-node-test-runner": "3.1.3",
+    "@nomicfoundation/hardhat-viem": "3.1.1",
+    "@types/node": "24.19.5",
+    "hardhat": "3.25.0",
+    "solc": "0.8.24",
+    "typescript": "7.0.2",
+    "viem": "2.58.13"
+  }
+}
