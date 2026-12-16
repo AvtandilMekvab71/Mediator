@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "chain": "hardhat node --hostname 127.0.0.1",
+    "deploy:local": "npm run compile && node scripts/deploy-local.mjs",
     "compile": "hardhat build Escrow.sol test/fixtures/TestParty.sol",
     "export-abi": "npm run compile && node scripts/export-abi.mjs",
     "test": "npm run compile && hardhat test nodejs --no-compile",

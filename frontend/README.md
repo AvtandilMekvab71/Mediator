@@ -1,7 +1,9 @@
 ﻿# Mediator frontend
 
-See the [root README](../README.md) for the project overview, Node.js prerequisites, setup, Sepolia configuration, ABI generation, status, and security limitations.
+The active UI is a local Hardhat demo on chain 31337. Follow the three-terminal setup and two-minute walkthrough in [the root README](../README.md).
 
-From this folder, run `npm install`, then `npm run dev`. Verify changes with `npm run build`, `npm run lint`, and `npm test` (22 mocked read-helper tests; no network needed). In PowerShell with script execution disabled, use `npm.cmd`.
+From this directory: `npm.cmd run dev`, `npm.cmd run build`, `npm.cmd run lint`, `npm.cmd test`.
 
-This is a read-only Vite + React + TypeScript app using viem. No wallet connection, signing key, or transactions are needed. Copy `.env.example` to `.env` after a Sepolia deployment, fill in the public configuration, and restart Vite. Without an address, the app displays setup guidance.
+Run `npm.cmd run demo:verify` with port 8545 free to verify all payout routes through the UI helpers. Compile once in `contracts/` first. Deployment writes the git-ignored `.env.local`; restart Vite after redeployment.
+
+No wallet extension, real keys, remote network or new dependency is needed.

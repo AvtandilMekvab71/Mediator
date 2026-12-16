@@ -1,0 +1,67 @@
+1
+00:00:02,240 --> 00:00:08,400
+Buying from someone online often starts with a message—and a question: can I trust this person?
+
+2
+00:00:08,820 --> 00:00:15,100
+Mediator helps structure that exchange by holding the buyer’s payment in escrow until the deal reaches a clear outcome.
+
+3
+00:00:15,600 --> 00:00:21,000
+The buyer enters an amount, describes the agreement, and sets delivery and confirmation deadlines.
+
+4
+00:00:21,260 --> 00:00:24,400
+Creating the deal locks the payment in the smart contract.
+
+5
+00:00:24,680 --> 00:00:28,700
+Here, one test ETH moves from the buyer’s balance into escrow.
+
+6
+00:00:29,020 --> 00:00:31,800
+The seller delivers and marks the deal as delivered.
+
+7
+00:00:32,020 --> 00:00:36,050
+Once the buyer confirms receipt, the contract releases payment to the seller.
+
+8
+00:00:36,320 --> 00:00:40,800
+The timeline, status badge, and account balances make each step visible.
+
+9
+00:00:41,140 --> 00:00:43,000
+What if the buyer stays silent?
+
+10
+00:00:43,240 --> 00:00:48,450
+After the confirmation deadline, anyone can trigger payment release, provided no dispute was opened.
+
+11
+00:00:48,720 --> 00:00:53,400
+Our local demo’s time controls let us demonstrate that deadline without waiting days.
+
+12
+00:00:53,620 --> 00:00:57,100
+If something goes wrong, the buyer can dispute before the deadline.
+
+13
+00:00:57,380 --> 00:01:02,550
+Funds stay locked while the designated arbiter decides whether to pay the seller or refund the buyer.
+
+14
+00:01:02,800 --> 00:01:07,550
+This prototype runs entirely on a local blockchain with worthless test ETH.
+
+15
+00:01:07,780 --> 00:01:09,950
+No wallet or real funds are involved.
+
+16
+00:01:10,280 --> 00:01:13,800
+Future milestones include Sepolia testing and wallet connection.
+
+17
+00:01:14,080 --> 00:01:18,900
+Mediator: a clearer path from agreement to payment.

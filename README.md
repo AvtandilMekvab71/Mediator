@@ -1,117 +1,94 @@
 ﻿# Mediator
 
-Mediator is an escrow safe for small online deals, such as a Facebook shop sale arranged through Messenger. The buyer creates a deal and locks the payment in one transaction. The seller delivers, and the buyer confirms receipt to release the money. Deadlines provide refund and payment paths, and one fixed arbiter resolves disputes. This prototype uses **Sepolia test ETH only**.
-
-## How a deal works
-
-1. The buyer creates and funds a deal with a seller, a description of at most 280 UTF-8 bytes, and delivery and confirmation deadlines. The contract has one immutable arbiter; that address cannot be the buyer or seller.
-2. The seller checks the terms, delivers, and marks delivery **before** the delivery deadline.
-3. The buyer confirms receipt **before** the confirmation deadline, paying the seller.
-4. If delivery was never marked, the buyer can request a refund **at or after** the delivery deadline.
-5. If delivery was marked and the buyer stays silent, **anyone must trigger** release at or after the confirmation deadline. Passing time alone does not send money.
-6. Before the confirmation deadline, the buyer can dispute a delivered deal. Only the arbiter can then settle it, paying the entire amount to the seller or refunding the buyer.
-
-```mermaid
-stateDiagram-v2
-    [*] --> Funded: Buyer creates and pays
-    Funded --> Delivered: Seller marks delivery before deadline
-    Funded --> Refunded: Buyer claims missed-delivery refund
-    Delivered --> Completed: Buyer confirms or anyone releases after deadline
-    Delivered --> Disputed: Buyer disputes before confirmation deadline
-    Disputed --> Completed: Arbiter pays seller
-    Disputed --> Refunded: Arbiter refunds buyer
-    Completed --> [*]
-    Refunded --> [*]
-```
-
-Completed and Refunded are final: a deal can pay out only once. Both deadlines are fixed absolute timestamps; marking delivery does not reset them. See [the full specification](docs/SPEC.md) for exact roles and time rules.
-
-## Project structure
-
-- **contracts/** — Solidity 0.8.24 escrow, standalone Hardhat/TypeScript/viem tests, and the ABI export helper.
-- **frontend/** — Vite + React + TypeScript app using viem for read-only Sepolia access.
-- **docs/** — Lifecycle specification, known limitations, automated testing notes, and optional Remix checks.
-
-## Prerequisites and quick start
-
-Use **Node.js 24 LTS** (validated with 24.21.0) and npm. Git is needed to clone and commit the project. No wallet or private key is needed to run the tests or read-only app.
-
-From the repository root, run the contract tests:
-
-```sh
-cd contracts && npm ci && npm test
-```
-
-The tests use disposable in-process simulated chains. They do not connect to an external network. They cover lifecycle paths, deadline boundaries, validation, permissions, events, accounting, double-payout prevention, rejecting recipients, and a payout callback. See [the testing guide](docs/TESTING.md).
-
-From the repository root in another terminal, start the frontend:
-
-```sh
-cd frontend && npm install && npm run dev
-```
-
-Open the local URL printed by Vite. The app opens without configuration and explains that a contract address needs to be configured. Lookups become available after setting the deployment values below. In Windows PowerShell with script execution disabled, use `npm.cmd` instead of `npm`.
-
-Frontend production and lint checks, inside `frontend/`:
-
-```sh
-npm run build
-npm run lint
-npm test
-```
-
-## Configuration
-
-Copy `frontend/.env.example` to `frontend/.env`, then fill in the deployment values. For example, from `frontend/` in PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-| Variable | Purpose |
-| --- | --- |
-| `VITE_ESCROW_ADDRESS` | The deployed Escrow contract's nonzero Sepolia address, beginning with `0x`. Leave empty until deployment. |
-| `VITE_ESCROW_DEPLOY_BLOCK` | The whole-number Sepolia block where Escrow was deployed. Required when configuring the address; log searches include this block. `0` is accepted but scanning from genesis can be very slow. |
-| `VITE_SEPOLIA_RPC_URL` | Optional public HTTP(S) Sepolia endpoint. Leave empty to use viem's built-in Sepolia endpoint. Public providers can impose rate and log-history limits. |
-
-**`frontend/.env` is never committed.** The frontend ignore rules also exclude `.env.*`, except the safe `.env.example`. **All `VITE_` variables are public in the browser bundle.** Never put a private key or secret RPC credential in them. The application fixes its chain to Sepolia and checks the RPC's reported chain ID before reading contracts. Restart Vite after editing the environment; rebuild production bundles when configuration changes.
-
-The ABI is generated from the compiled contract. Inside `contracts/`, run:
-
-```sh
-npm run export-abi
-```
-
-This compiles using the pinned solc 0.8.24 package and writes `frontend/src/contracts/escrowAbi.ts`. The generated file belongs in Git so running the frontend does not require the contract toolchain. Regenerate and commit it after interface changes.
+Mediator is an escrow safe for small online deals: the buyer locks funds, the seller delivers, and the buyer confirms to release payment.
 
 ## Current status
 
-- Escrow supports creation with funding, reported delivery, confirmation, missed-delivery refunds, deadline release, and both arbitration outcomes. The contract suite contains 108 passing tests from Task 3.
-- Frontend foundation provides a Sepolia public client, typed deal count and detail readers, and buyer/seller discovery from `DealCreated` logs.
-- The temporary UI displays a deal by ID, with validation, loading, error, and missing-configuration messages. It shows amounts in ETH and deadlines in the device's local time zone.
-- The frontend's 22 tests use mocked client responses to check configuration, deal formatting, indexed buyer/seller searches, chunk boundaries, deduplication, and RPC error handling. They make no network requests and deploy nothing.
-- Address-based discovery is available as a helper for future screens. It searches both indexed roles, deduplicates IDs, sorts them ascending, and reads current details. It starts with 2,000-block chunks and reduces ranges if a provider reports a block-range or log-size limit. Other RPC failures are surfaced; no partial result is returned.
-- Wallet connection, deal creation/funding in the app, all transaction buttons, address-based lists, and the final interface design are still planned.
+**Working local demo mode only.** Hardhat chain ID **31337**, RPC **http://127.0.0.1:8545**, built-in demo accounts, no wallet connection, no stored private keys, and no real funds. Sepolia is planned later.
 
-## Deployment
+The React interface supports creating/funding deals, marking delivery, confirming receipt, missed-delivery refunds, public deadline release, disputes, and both arbiter outcomes. Role buttons show refreshed ETH balances after every action. All deadlines use the latest chain block timestamp. Time-skip controls advance the local chain and mine a block.
 
-**Sepolia address: not deployed yet**
+The Solidity contract and its existing tests are unchanged. The old read-only Sepolia modules remain as an unused foundation with their existing tests; the demo UI uses `frontend/src/lib/demo.ts` exclusively.
 
-No deployment is performed by the setup, ABI export, or frontend commands. After a future Sepolia deployment, record the contract address and deployment block in your local environment. The frontend should use an instance with the exported ABI. Live-contract lookups cannot be verified until an instance is deployed and configured.
+## Run the demo
+
+Use Node.js 24 LTS and npm. From the repository root, open three PowerShell terminals. On a fresh checkout install the existing dependencies first: `npm.cmd ci` inside `contracts`, then `npm.cmd ci` inside `frontend`. No new dependencies were added.
+
+**Terminal 1 - local chain** (leave running):
+
+```powershell
+cd contracts
+npm.cmd run chain
+```
+
+**Terminal 2 - deploy** (wait until Terminal 1 reports its RPC is listening):
+
+```powershell
+cd contracts
+npm.cmd run deploy:local
+```
+
+Deployment compiles the existing contract, uses local account #0 as arbiter, and writes the address, deployment block, and local RPC URL to git-ignored `frontend/.env.local`. This command never deploys to a remote chain.
+
+**Terminal 3 - frontend**:
+
+```powershell
+cd frontend
+npm.cmd run dev
+```
+
+Open **http://127.0.0.1:5173** (or the loopback URL Vite prints if the port is occupied). Start Vite after deploying. After restarting Hardhat, deploy again and restart Vite: restarting the chain clears all deals.
+
+On other shells, use `npm` instead of `npm.cmd`.
+
+## Two-minute demo
+
+1. Choose **Buyer #1**. Leave 1 ETH, delivery in 1 hour and confirmation in 2 days. Click **Create and lock ETH**. Watch the buyer balance drop and the Funded badge appear.
+2. Choose **Seller #2**, click **Mark delivered**. Choose **Buyer**, click **Confirm receipt - pay seller**. The badge becomes Completed and the seller balance rises.
+3. As **Buyer**, create another deal with the defaults. As **Seller**, mark it delivered. Click **Skip time +3 days**. Choose **Stranger #3**, click **Release to seller**: a silent buyer cannot block payment forever.
+4. Create another deal as **Buyer**, mark delivered as **Seller**, then **Open dispute** as Buyer. Choose **Arbiter #0** and click **Pay seller** or **Refund buyer**.
+5. Optional refund: create a deal, leave it Funded, skip one hour, then **Claim refund** as Buyer.
+
+Both form deadlines are offsets from the chain time at creation; confirmation must be later than delivery. Deadlines do not reset when delivery is marked. A clock reaching a deadline does not send money: an action must trigger payout. Countdown values are snapshots refreshed after actions or with the Refresh button, using chain time rather than the computer clock.
+
+## Verify the demo
+
+With Terminal 1 stopped (port 8545 must be free), run from the repository root:
+
+```powershell
+cd contracts
+npm.cmd run compile
+npm.cmd test
+npm.cmd run typecheck
+cd ../frontend
+npm.cmd run demo:verify
+npm.cmd run build
+npm.cmd run lint
+npm.cmd test
+```
+
+`demo:verify` starts its own loopback Hardhat node, deploys, and exercises the **same helpers as the UI**. It checks normal confirmation, silent-buyer release after time travel, arbitration in both directions, missed-delivery refund, balances, an empty final escrow balance, friendly errors, repeat-payment rejection, and wrong-chain guards. It stops its node and restores any previous `.env.local`; run the three demo terminals afterward for an interactive session. It refuses to use or reset an already running node.
+
+The existing suites contain 108 contract tests and 22 read-helper tests. Contract tests use in-process simulated chains. The demo verification is a separate integration script.
+
+## Project structure
+
+- `contracts/Escrow.sol`: Solidity 0.8.24 escrow; unchanged for the local demo.
+- `contracts/test/`: existing lifecycle, permission, deadline, accounting and transfer-safety tests.
+- `contracts/scripts/deploy-local.mjs`: guarded local deployment and frontend configuration.
+- `frontend/src/lib/demo.ts`: local accounts, snapshots, guarded transaction helpers, friendly errors and time travel.
+- `frontend/src/App.tsx`: role selector, deal form, state-aware deal actions and arbiter controls.
+- `frontend/scripts/verify-demo.mjs`: local integration proof through shared helpers.
+- `docs/SPEC.md`: contract lifecycle and exact deadline rules (its Sepolia notes describe future deployment).
+
+The stack is Solidity, Hardhat, Vite, React, TypeScript and viem. To regenerate the frontend ABI after future contract interface changes, run `npm.cmd run export-abi` inside `contracts`.
 
 ## Security and limitations
 
-- **Sepolia test ETH only. Never use real money or private keys.** No private key is needed or included in this project.
-- If the arbiter never resolves a dispute, the funds stay locked. An arbiter timeout or jury is planned.
-- The contract cannot verify physical delivery.
-- The seller must check the deal terms in the app before delivering.
-- Frontend reads are snapshots, not real-time monitoring. Look up a deal again to refresh; blockchain reorganizations or provider limitations can affect recent log results.
+- Local simulation only. Hardhat public test accounts and their keys are worthless; the app uses unlocked node accounts and stores no keys. Never use real funds, real keys or seed phrases.
+- Signing and time travel refuse chain IDs other than 31337; demo RPC must be HTTP on 127.0.0.1. Chain, development server and preview server bind to 127.0.0.1.
+- `frontend/.env.local` is ignored by Git. All VITE_ values are public browser configuration and must never contain secrets.
+- One immutable arbiter settles every dispute. If the arbiter does nothing, disputed funds remain locked.
+- Physical delivery cannot be verified by the contract. This prototype has not received an independent security audit.
 
-Read [docs/SPEC.md](docs/SPEC.md) before working with deals. This prototype has automated tests but has not had an independent security audit.
-
-## Roadmap
-
-- Add wallet connection and transaction flows, then the full interface.
-- Replace the single arbiter with a decentralized jury, including a plan for unresolved disputes.
-- Support stablecoin payments.
-- Add notifications for delivery, confirmation deadlines, and disputes.
+Later milestones: Sepolia with wallet connection, a production interface, stablecoins, notifications, and a dispute timeout or jury.
